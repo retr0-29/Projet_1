@@ -1,3 +1,5 @@
+import random
+
 VERT = 'vert'
 BLEU = 'bleu'
 ORANGE = 'orange'
@@ -54,9 +56,13 @@ class Plateau:
         self.colonne = n_colonne
         self.ligne = n_ligne
         self.nb_case = self.colonne * self.ligne
+        self.auto = False
 
         # Création du plateau
         self.plateau = []
+        self.cree_plateau()
+
+    def cree_plateau(self):
         for i in range(self.ligne):
             plateau_temp = []
             for j in range(self.colonne):
@@ -138,7 +144,7 @@ class Plateau:
                 self.changer_couleur(colonne, ligne, couleur)
 
 # place un aspect sur la grille en verifiant qu'elle soit utilisée ou non
-    def placer(self, colonne, ligne, aspect):
+    def placer_aspect(self, colonne, ligne, aspect):
         if not self.dans_grille(colonne, ligne):
             raise IndexError("Case hors du plateau")
         
@@ -174,5 +180,32 @@ class Plateau:
 
         self.changer_aspect(colonne, ligne, aspect)
         return None
+
+    def placer_couleur(self, colonne, ligne, couleur):
+        nb = 0
+        if not self.dans_grille(colonne, ligne):
+            raise IndexError("Case hors du plateau")
+        if self.couleur_de(colonne, ligne) is None:
+            for rangee in self.plateau:
+                for case in rangee:
+                    if case[1] == couleur:
+                        nb += 1
+            if nb < self.ligne and couleur in COULEURS :
+                self.changer_couleur(colonne, ligne, couleur) 
+            else: 
+                raise ValueError("Impossible de placer la couleur")
+        else:
+            raise ValueError(" La case est déjà occupée")
+
+
+
+
+
+    def generer(self, n, auto=False):
+        if auto == False:
+            pass
+        else:
+            pass
+
 
 
