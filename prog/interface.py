@@ -1,12 +1,21 @@
 
-# interface.py
-
 from fltk import rectangle, texte, efface_tout
 import constantes as C
+from classes import VIDE
+
+
+COULEURS_FLTK = {
+    "vert": "#39D98A",
+    "bleu": "#398BFF",
+    "orange": "#FF9F43",
+    "rose": "#F06BCB",
+    "gris": "#929BAA",
+    "marron": "#A66B45",
+    "rouge": "#FF4D5A"
+}
 
 
 def dessiner_fond():
-
     rectangle(
         0, 0,
         C.LARGEUR_FENETRE,
@@ -17,7 +26,6 @@ def dessiner_fond():
 
 
 def dessiner_bouton(zone, titre, couleur=None):
-
     x1, y1, x2, y2 = zone
 
     if couleur is None:
@@ -35,13 +43,12 @@ def dessiner_bouton(zone, titre, couleur=None):
         (y1 + y2) // 2,
         titre,
         couleur=C.COULEUR_BOUTON_TEXTE,
-        taille=22,
+        taille=18,
         ancrage="center"
     )
 
 
 def point_dans_zone(x, y, zone):
-
     x1, y1, x2, y2 = zone
 
     return (
@@ -53,7 +60,6 @@ def point_dans_zone(x, y, zone):
 # MENU PRINCIPAL
 
 def dessiner_menu():
-
     efface_tout()
     dessiner_fond()
 
@@ -88,7 +94,6 @@ def dessiner_menu():
 # CHOIX DU NOMBRE DE COULEURS
 
 def dessiner_choix_couleurs(nb_couleurs):
-
     efface_tout()
     dessiner_fond()
 
@@ -108,10 +113,7 @@ def dessiner_choix_couleurs(nb_couleurs):
         ancrage="center"
     )
 
-    dessiner_bouton(
-        C.BOUTON_MOINS,
-        "-"
-    )
+    dessiner_bouton(C.BOUTON_MOINS, "-")
 
     texte(
         550, 417,
@@ -121,10 +123,7 @@ def dessiner_choix_couleurs(nb_couleurs):
         ancrage="center"
     )
 
-    dessiner_bouton(
-        C.BOUTON_PLUS,
-        "+"
-    )
+    dessiner_bouton(C.BOUTON_PLUS, "+")
 
     dessiner_bouton(
         C.BOUTON_VALIDER,
@@ -141,7 +140,6 @@ def dessiner_choix_couleurs(nb_couleurs):
 # CALCUL DE LA POSITION DES CARTES
 
 def geometrie_grille(plateau):
-
     nb_colonnes = plateau.colonne
     nb_lignes = plateau.ligne
 
@@ -179,7 +177,6 @@ def geometrie_grille(plateau):
 
 
 def position_case_depuis_clic(x, y, plateau):
-
     x0, y0, cote, espace = geometrie_grille(plateau)
 
     pas = cote + espace
@@ -199,9 +196,6 @@ def position_case_depuis_clic(x, y, plateau):
     position_x = decalage_x % pas
     position_y = decalage_y % pas
 
-    # Le clic doit être dans la carte,
-    # pas dans l'espace qui sépare deux cartes.
-
     if position_x >= cote or position_y >= cote:
         return None
 
@@ -211,7 +205,6 @@ def position_case_depuis_clic(x, y, plateau):
 # AFFICHAGE DU PLATEAU
 
 def dessiner_plateau(plateau, selection=None):
-
     efface_tout()
     dessiner_fond()
 
@@ -226,17 +219,18 @@ def dessiner_plateau(plateau, selection=None):
     x0, y0, cote, espace = geometrie_grille(plateau)
 
     for ligne in range(plateau.ligne):
-
         for colonne in range(plateau.colonne):
 
             case = plateau.plateau[ligne][colonne]
 
-            couleur = case[1]
+            couleur_nom = case[1]
             statut = case[2]
             aspect = case[3]
 
-            if couleur is None:
-                couleur = "#DDDDDD"
+            couleur = COULEURS_FLTK.get(
+                couleur_nom,
+                "#DDDDDD"
+            )
 
             x1 = x0 + colonne * (cote + espace)
             y1 = y0 + ligne * (cote + espace)
@@ -246,8 +240,6 @@ def dessiner_plateau(plateau, selection=None):
 
             couleur_bordure = C.COULEUR_BORDURE
             epaisseur = 2
-
-            # La carte sélectionnée est encadrée en noir.
 
             if selection == (colonne, ligne):
                 couleur_bordure = C.COULEUR_SELECTION
@@ -260,10 +252,7 @@ def dessiner_plateau(plateau, selection=None):
                 epaisseur=epaisseur
             )
 
-            # Afficher le contenu uniquement si la carte est visible.
-
-            if statut is True and aspect is not None:
-
+            if statut is True and aspect != VIDE:
                 texte(
                     (x1 + x2) // 2,
                     (y1 + y2) // 2,
@@ -273,7 +262,7 @@ def dessiner_plateau(plateau, selection=None):
                     ancrage="center"
                 )
 
-    # Panneau d'informations
+    # PANNEAU D'INFORMATIONS
 
     rectangle(
         700, 140, 1070, 600,
@@ -305,7 +294,6 @@ def dessiner_plateau(plateau, selection=None):
     )
 
     if selection is None:
-
         texte(
             730, 365,
             "Aucune carte selectionnee",
@@ -314,7 +302,6 @@ def dessiner_plateau(plateau, selection=None):
         )
 
     else:
-
         colonne, ligne = selection
 
         texte(
@@ -326,21 +313,31 @@ def dessiner_plateau(plateau, selection=None):
 
         texte(
             730, 405,
-            "Colonne : " + str(colonne),
+            "Colonne : " + str(colonne + 1),
             couleur=C.COULEUR_TEXTE,
             taille=16
         )
 
         texte(
             730, 445,
-            "Ligne : " + str(ligne),
+            "Ligne : " + str(ligne + 1),
             couleur=C.COULEUR_TEXTE,
             taille=16
         )
+
+    dessiner_bouton(
+        C.BOUTON_CHANGER_COULEUR,
+        "CHANGER LA COULEUR"
+    )
+
+    dessiner_bouton(
+        C.BOUTON_REMETTRE_GRIS,
+        "REMETTRE EN GRIS",
+        "#777777"
+    )
 
     dessiner_bouton(
         C.BOUTON_RETOUR_PLATEAU,
         "RETOUR AU MENU",
         "#777777"
     )
-

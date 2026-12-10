@@ -1,4 +1,3 @@
-# evenements.py
 
 from fltk import (
     cree_fenetre,
@@ -12,10 +11,9 @@ from fltk import (
 )
 
 import random
-
 import constantes as C
 
-from plateau import Plateau
+from classes import Plateau, COULEURS, VIDE, GRIS
 
 from interface import (
     dessiner_menu,
@@ -28,18 +26,11 @@ from interface import (
 
 def creer_plateau(nb_couleurs):
 
-    plateau = Plateau(
-        nb_couleurs,
-        nb_couleurs
-    )
-
-    # Chaque couleur apparaît exactement
-    # nb_couleurs fois dans la grille.
+    plateau = Plateau(nb_couleurs, nb_couleurs)
 
     liste_couleurs = []
 
-    for couleur in C.COULEURS_CARTES[:nb_couleurs]:
-
+    for couleur in COULEURS[:nb_couleurs]:
         for i in range(nb_couleurs):
             liste_couleurs.append(couleur)
 
@@ -48,7 +39,6 @@ def creer_plateau(nb_couleurs):
     indice = 0
 
     for ligne in range(nb_couleurs):
-
         for colonne in range(nb_couleurs):
 
             couleur = liste_couleurs[indice]
@@ -69,7 +59,7 @@ def creer_plateau(nb_couleurs):
             plateau.changer_aspect(
                 colonne,
                 ligne,
-                None
+                VIDE
             )
 
     return plateau
@@ -83,7 +73,6 @@ def lancer_interface():
     )
 
     page = "menu"
-
     nb_couleurs = C.NB_COULEURS_DEFAUT
 
     plateau = None
@@ -99,13 +88,12 @@ def lancer_interface():
         evenement = attend_ev()
         type_evenement = type_ev(evenement)
 
-        # Fermeture de la fenêtre
+        # FERMETURE DE LA FENETRE
 
         if type_evenement == "Quitte":
-
             continuer = False
 
-        # Gestion du clavier
+        # CLAVIER
 
         elif type_evenement == "Touche":
 
@@ -114,15 +102,13 @@ def lancer_interface():
             if touche_pressee == "Escape":
 
                 if page in ("plateau", "choix"):
-
                     page = "menu"
                     dessiner_menu()
 
                 else:
-
                     continuer = False
 
-        # Gestion des clics
+        # CLICS
 
         elif type_evenement == "ClicGauche":
 
@@ -162,9 +148,7 @@ def lancer_interface():
                         nb_couleurs - 1
                     )
 
-                    dessiner_choix_couleurs(
-                        nb_couleurs
-                    )
+                    dessiner_choix_couleurs(nb_couleurs)
 
                 elif point_dans_zone(
                     x, y, C.BOUTON_PLUS
@@ -175,25 +159,17 @@ def lancer_interface():
                         nb_couleurs + 1
                     )
 
-                    dessiner_choix_couleurs(
-                        nb_couleurs
-                    )
+                    dessiner_choix_couleurs(nb_couleurs)
 
                 elif point_dans_zone(
                     x, y, C.BOUTON_VALIDER
                 ):
 
-                    plateau = creer_plateau(
-                        nb_couleurs
-                    )
-
+                    plateau = creer_plateau(nb_couleurs)
                     selection = None
                     page = "plateau"
 
-                    dessiner_plateau(
-                        plateau,
-                        selection
-                    )
+                    dessiner_plateau(plateau, selection)
 
                 elif point_dans_zone(
                     x, y, C.BOUTON_RETOUR_CHOIX
@@ -222,6 +198,8 @@ def lancer_interface():
                         x, y, plateau
                     )
 
+                    # SELECTION D'UNE CASE
+
                     if position is not None:
 
                         selection = position
@@ -231,7 +209,54 @@ def lancer_interface():
                             selection
                         )
 
+                    # MODIFICATION DE LA CASE
+
+                    elif selection is not None:
+
+                        colonne, ligne = selection
+
+                        # CHANGER LA COULEUR
+
+                        if point_dans_zone(
+                            x, y, C.BOUTON_CHANGER_COULEUR
+                        ):
+
+                            couleur_actuelle = plateau.couleur_de(
+                                colonne,
+                                ligne
+                            )
+
+                            indice = COULEURS.index(
+                                couleur_actuelle
+                            )
+
+                            nouvelle_couleur = COULEURS[
+                                (indice + 1) % len(COULEURS)
+                            ]
+
+                            plateau.changer_couleur(
+                                colonne,
+                                ligne,
+                                nouvelle_couleur
+                            )
+
+                        # REMETTRE EN GRIS
+
+                        elif point_dans_zone(
+                            x, y, C.BOUTON_REMETTRE_GRIS
+                        ):
+
+                            plateau.changer_couleur(
+                                colonne,
+                                ligne,
+                                GRIS
+                            )
+
+                        dessiner_plateau(
+                            plateau,
+                            selection
+                        )
+
         mise_a_jour()
 
     ferme_fenetre()
-    
