@@ -1,3 +1,4 @@
+
 # interface.py
 
 from fltk import rectangle, texte, efface_tout
@@ -342,3 +343,4 @@ def dessiner_plateau(plateau, selection=None):
         "RETOUR AU MENU",
         "#777777"
     )
+
