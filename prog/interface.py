@@ -35,6 +35,7 @@ BTN_N = {
     }
 }
 
+VIES_INITIALES = 3
 
 # renvoie le bouton touché
 def dans_rect(x, y, btn):
@@ -66,65 +67,44 @@ def dessine_choix():
     bouton(BTN_RETOUR)
     mise_a_jour()
 
-def cree_boutons_couleurs(couleurs_disponibles):
-    boutons = {}
+def dessine_nb_joueurs(nb_joueurs):
+    efface_tout()
+    redimensionne_fenetre(LARGEUR, HAUTEUR)
 
-    largeur = 180
-    hauteur = 60
-    espace = 20
+    texte(400, 150, "Nombre de joueurs?", ancrage="center", taille=32)
+    texte(400, 250, str(nb_joueurs), ancrage="center", taille=40)
+    texte(400, 350, "Minimum : 2 joueurs", ancrage="center", taille=20)
+    texte(400, 450, "Entrez le nombre puis appuyez sur Entrée", ancrage="center", taille=18)
 
-    colonnes = 3
-    largeur_totale = colonnes * largeur + (colonnes - 1) * espace
-    marge = (LARGEUR - largeur_totale) // 2
-
-    for i, couleur in enumerate(couleurs_disponibles):
-        ligne = i // colonnes
-        colonne = i % colonnes
-
-        x1 = marge + colonne * (largeur + espace)
-        y1 = 350 + ligne * (hauteur + espace)
-        x2 = x1 + largeur
-        y2 = y1 + hauteur
-
-        boutons[couleur] = {
-            "rect": (x1, y1, x2, y2),
-            "texte": couleur,
-            "couleur": COULEUR_FLTK[couleur]
-        }
-
-    return boutons
+    bouton(BTN_RETOUR)
+    mise_a_jour()
 
 def dessine_joueurs(numero, total, couleurs_disponibles, nom):
     efface_tout()
-    x1 = 20
-    y1 = 720
-    x2 = 180
-    y2 = 780
     redimensionne_fenetre(LARGEUR, HAUTEUR)
-    texte(300, 100, "EDITEUR de grille", ancrage="center", taille=32)
-    texte(332, 150, f"Joueur {numero}/{total}", ancrage="center", taille=32)
-    texte(364, 190, f"Nom du joueur : ", ancrage="center", taille=32)
-    rectangle(200, 220, 600, 280, remplissage="#8B6DFF", epaisseur=2)
-    texte(220, 250, nom, ancrage="w", taille=20)
 
-    boutons = cree_boutons_couleurs(couleurs_disponibles)
+    texte(400, 100, "ENREGISTREMENT DES JOUEURS", ancrage="center", taille=28)
+    texte(400, 180, f"Joueur {numero}/{total}", ancrage="center", taille=32)
+    texte(400, 250, "Nom du joueur :", ancrage="center", taille=24)
 
-    for btn in boutons.values():
-        bouton(btn)
+    rectangle(200, 300, 600, 360, remplissage="#8B6DFF", epaisseur=2)
+    texte(220, 330, nom, ancrage="w", taille=20)
 
+    texte(400, 430, "Appuyez sur Entrée pour valider", ancrage="center", taille=18)
 
-    btn_retour_joueurs = {
-        "rect": (x1, y1, x2, y2),
-        "texte": "Retour"
-    }
-
-    bouton(btn_retour_joueurs)
+    bouton(BTN_RETOUR)
     mise_a_jour()
 
 #fonction qui dessine la grille
-def dessine_grille(p, selection=None, joueur=None, phase=None, vie=None):   
+def dessine_grille(p, selection=None, joueur=None, phase=None, vie=None, score=None, scores=None):   
     efface_tout()
-    redimensionne_fenetre(TAILLE * p.colonne, TAILLE * p.ligne + 200)
+    hauteur_bandeau = 200
+
+    if phase in ('victoire', 'perdue') and scores is not None:
+        hauteur_bandeau = max(200, 150 + 22 * len(scores))
+
+    redimensionne_fenetre(TAILLE * p.colonne, TAILLE * p.ligne + hauteur_bandeau)
+
     for ligne in range(p.ligne):
         for colonne in range(p.colonne):
             aspect = p.aspect_de(colonne, ligne)
@@ -141,11 +121,18 @@ def dessine_grille(p, selection=None, joueur=None, phase=None, vie=None):
 
             if phase == 'jeu':
                 if p.plateau[ligne][colonne][2] is True:
-                    texte(x + TAILLE //2, y + TAILLE //2, aspect.upper(), ancrage= 'center', taille= 18)
+                    texte(x + TAILLE // 2, y + TAILLE // 2, aspect.upper(), ancrage='center', taille=18)
+                else:
+                    couleurs_jetons = {'vert': '#39D98A','gris': '#929BAA','blanc': '#FFFFFF'}
 
-            elif aspect != VIDE:
-                texte(x + TAILLE //2, y + TAILLE //2, aspect.upper(), ancrage= 'center', taille=18)
-           
+                    for i, jeton in enumerate(jetons.get((colonne, ligne), [])):
+                        x_jeton = x + 8 + i * 22
+                        y_jeton = y + TAILLE - 22
+                        rectangle(x_jeton, y_jeton, x_jeton + 16, y_jeton + 16,remplissage=couleurs_jetons[jeton], couleur='#20283A')
+
+            elif aspect != VIDE:         
+                texte(x + TAILLE // 2, y + TAILLE // 2,  aspect.upper(), ancrage='center', taille=18)
+    
     if selection is not None:
         colonne, ligne = selection
         x = colonne * TAILLE
@@ -155,21 +142,22 @@ def dessine_grille(p, selection=None, joueur=None, phase=None, vie=None):
     if joueur is not None:
         texte(400, TAILLE * p.ligne + 50, f"Tour de : {joueur['nom']}", ancrage= 'center', taille= 20)
 
-    if phase == 'couleurs':
-        texte(400, TAILLE * p.ligne + 90, "Placez vos cases...", ancrage= 'center', taille= 16)
-
-    if phase == 'aspects':
-        texte(400, TAILLE * p.ligne + 90, "Placer votre chat et votre souris...", ancrage= 'center', taille= 16)
+    if phase == 'creation':
+        texte(400, TAILLE * p.ligne + 90, "Placer votre chat et votre souris pour chaque couleur...", ancrage= 'center', taille= 16)
 
     if phase == 'terminee':
         texte(400, TAILLE * p.ligne + 90, "Terminé.", ancrage= 'center', taille= 16)
     
     if phase == 'victoire':
-        texte(400, TAILLE * p.ligne + 90, "Vous avez gagné.", ancrage='center', taille=20)
+        texte(400, TAILLE * p.ligne + 90, f"Vous avez gagné. Score: {score}", ancrage='center', taille=20)
 
     if phase == 'perdue':
-        texte(400, TAILLE * p.ligne + 90, "Plus de vies restantes.",  ancrage='center', taille=20)
+        texte(400, TAILLE * p.ligne + 90, f"Plus de vies restantes. Score: {score}",  ancrage='center', taille=20)
     
+    if phase in ('victoire', 'perdue') and scores is not None:
+        for i, points in enumerate(scores):
+            texte(400,TAILLE * p.ligne + 125 + i * 22,f"Joueur {i + 1} : {points} points",ancrage='center',taille=16)
+
     if phase == 'jeu' and vie is not None:
         texte(400, TAILLE * p.ligne + 25, "VIES RESTANTES : " + str(vie), ancrage="center")
 
@@ -202,31 +190,46 @@ def dessine_grille(p, selection=None, joueur=None, phase=None, vie=None):
 
     btn_retour_grille = {
         "rect": (20, TAILLE * p.ligne + 20, 180, TAILLE * p.ligne + 80),
-        "texte": "retour"}
+        "texte": "retour"
+    }
     bouton(btn_retour_grille)
+
+    btn_valider = {
+    "rect": (TAILLE * p.colonne - 200, TAILLE * p.ligne + 20, TAILLE * p.colonne - 20, TAILLE * p.ligne + 80),
+    "texte": "Valider"
+    }
 
     btn_lancer_grille = {
     "rect": (TAILLE * p.colonne - 200, TAILLE * p.ligne + 20, TAILLE * p.colonne - 20, TAILLE * p.ligne + 80),
-    "texte": "Lancer le défi"}
+    "texte": "Lancer le défi"
+    }
 
+    btn_suivant = {
+    "rect": (TAILLE * p.colonne - 200, TAILLE * p.ligne + 20, TAILLE * p.colonne - 20, TAILLE * p.ligne + 80),
+    "texte": "Joueur suivant"
+    }
     if phase == 'terminee':
         bouton(btn_lancer_grille)
     
+    if phase in ('victoire', 'perdue'):
+        bouton(btn_suivant)
+
     mise_a_jour()
 
-    return btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide
+    return btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide, btn_valider, btn_suivant
 
 # Rassemble les different ecran dans un dictionnaire pour alleger le code
 ECRANS = {
     'menu': dessine_menu,
     'choix': dessine_choix,
     'joueurs': dessine_joueurs,
-    'grille': dessine_grille
+    'grille': dessine_grille,
+    'nb_joueurs': dessine_nb_joueurs
 }
 
-def afficher_ecran(ecran, p=None, selection=None, numero=None, total=None, couleurs_disponibles=None, nom="", joueur=None, phase=None, vie=None):
+def afficher_ecran(ecran, p=None, selection=None, numero=None, total=None, couleurs_disponibles=None, nom="", joueur=None, phase=None, vie=None, score=None, scores=None):
     if ecran == 'grille':
-        return ECRANS[ecran](p, selection, joueur, phase, vie)
+        return ECRANS[ecran](p, selection, joueur, phase, vie, score, scores)
 
     elif ecran == 'joueurs':
         ECRANS[ecran](numero, total, couleurs_disponibles, nom)
@@ -238,7 +241,8 @@ cree_fenetre(LARGEUR, HAUTEUR)
 ecran = 'menu'
 afficher_ecran(ecran)
 selection = None
-
+score = None
+jetons = {}
 
 while True:
     ev = donne_ev()
@@ -261,61 +265,39 @@ while True:
             if dans_rect(x, y, BTN_RETOUR):
                 ecran = 'menu'
                 afficher_ecran(ecran)
+
             else:
                 for n, btn in BTN_N.items():
                     if dans_rect(x, y, btn):
-                        p = Plateau(n, n)
-                        joueurs = []
-                        couleurs_dispo = COULEURS.copy()
-                        selection = None
-                        numero_joueur = 1
-                        nom = ""
-                        choix_couleur = False
-                        ecran = 'joueurs'
+                        nb_couleurs = n
+                        saisie_nb_joueurs = "2"
+                        ecran = 'nb_joueurs'
 
-                        afficher_ecran(ecran, numero=numero_joueur, total=n, couleurs_disponibles=couleurs_dispo, nom=nom)
-                        break
-
-        elif ecran == 'joueurs':
-            if choix_couleur:
-                boutons = cree_boutons_couleurs(couleurs_dispo)
-
-                for couleur, btn in boutons.items():
-                    if dans_rect(x, y, btn):
-                        joueur = {
-                            'nom': nom,
-                            'couleur': couleur
-                        }
-                        joueurs.append(joueur)
-                        couleurs_dispo.remove(couleur)
-
-                        if numero_joueur < n:
-                            numero_joueur += 1
-                            nom = ""
-                            choix_couleur = False
-                        else:
-                            joueur_actuel = 0
-                            nb_places = 0
-                            phase = 'couleurs'
-                            ecran = 'grille'
-                            selection = None
-                            btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide = afficher_ecran(ecran, p, selection, joueur=joueurs[joueur_actuel], phase=phase)
-
-                        if ecran == 'joueurs':
-                            afficher_ecran(ecran, numero=numero_joueur, total=n, couleurs_disponibles=couleurs_dispo, nom=nom)
+                        dessine_nb_joueurs(int(saisie_nb_joueurs))
                         break
 
         elif ecran == 'grille':
             if phase == 'terminee' and dans_rect(x, y, btn_lancer_grille):
                 phase = 'jeu'
                 selection = None
-                vies = 3
+                vies = VIES_INITIALES
+                btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide, btn_valider, btn_suivant = afficher_ecran(ecran, p, selection, joueur=joueurs[joueur_actuel], phase=phase, vie=vies, score=score)
+            
+            elif phase in ('victoire', 'perdue') and dans_rect(x, y, btn_suivant):
+                joueur_actuel = (joueur_actuel + 1) % nb_joueurs
+                p.charger(nb_couleurs)
+                phase = 'creation'
+                selection = None
+                score = None
+                jetons.clear()
+                
 
-                btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide  = afficher_ecran(ecran, p , selection, joueur=None, phase=phase, vie =vies)
+                btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide, btn_valider, btn_suivant = afficher_ecran(ecran, p, selection, joueur=joueurs[joueur_actuel], phase=phase, vie=vies, score=score)
 
             elif dans_rect(x, y, btn_retour_grille):
                 ecran = 'menu'
                 afficher_ecran(ecran)
+            
             elif phase == 'jeu' and (dans_rect(x, y, btn_chat) or dans_rect(x, y, btn_souris) or dans_rect(x, y, btn_vide)):
                 
                 if selection is None:
@@ -337,69 +319,83 @@ while True:
                     
                         contenu = p.aspect_de(colonne, ligne)
                         p.changer_statut(colonne, ligne, True)
+                        jetons.pop(selection, None)
 
                         if annonce != contenu:
                             vies -= 1
                             print("Mauvaise réponse.")
-                        else: 
-                            print('bonne réponse.')
-                            nb_chat = 0
-                            nb_souris = 0
+                        else:
+                            print("Bonne réponse.")
+                        nb_chat = 0
+                        nb_souris = 0
 
-                            for l in range(p.ligne):
-                                for c in range(p.colonne):
-                                    if p.plateau[l][c][2] is True:
-                                        aspect = p.aspect_de(c, l)
+                        for l in range(p.ligne):
+                            for c in range(p.colonne):
+                                if p.plateau[l][c][2] is True:
+                                    aspect = p.aspect_de(c, l)
 
-                                        if aspect == CHAT:
-                                            nb_chat += 1
-                                        elif aspect == SOURIS:
-                                            nb_souris += 1
+                                    if aspect == CHAT:
+                                        nb_chat += 1
+                                    elif aspect == SOURIS:
+                                        nb_souris += 1
+
+                        if nb_chat == nb_couleurs and nb_souris == nb_couleurs:
+                            phase = 'victoire'
+                            score = vies
+
+                        selection = None
+
+                        if vies <= 0:
+                            phase = 'perdue'
+                            scores[joueur_actuel] += VIES_INITIALES * (nb_joueurs - 1)
                         
-                            if vies <= 0:
-                                phase = 'perdue'
-                            elif nb_chat == n and nb_souris == n:
-                                phase = 'victoire'
-                    
-                            selection = None
-                    btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide = afficher_ecran(ecran, p, selection, joueur=None, phase=phase, vie=vies)
+                        elif nb_chat == nb_couleurs and nb_souris == nb_couleurs:
+                            phase = 'victoire'
+                            for i in range(nb_joueurs):
+                                if i != joueur_actuel:
+                                    scores[i] += vies
+
+                    btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide, btn_valider, btn_suivant = afficher_ecran(ecran, p, selection, joueur=None, phase=phase, vie=vies, score=score, scores=scores)
 
             else:
                 colonne, ligne = x // TAILLE, y // TAILLE
 
                 if p.dans_grille(colonne, ligne):
-                    if phase == 'couleurs':
-                        if p.couleur_de(colonne, ligne) is None:
-
-                            couleur = joueurs[joueur_actuel]['couleur']
-
-                            try:
-                                p.placer_couleur(colonne, ligne, couleur)
-                                nb_places += 1
-
-                            except ValueError:
-                                pass
-
-                            if nb_places == n:
-                                joueur_actuel += 1
-                                nb_places = 0
-                             
-                                if joueur_actuel == n:
-                                    phase = 'aspects'
-                                    joueur_actuel = 0
-                                    aspects_places = [{CHAT: False, SOURIS: False} for joueur in joueurs]
-                                    print("tout les joueur on placé leurs cases.")
-
                     selection = (colonne, ligne)
-                    if joueur_actuel < n:
+
+                    if joueur_actuel < nb_joueurs:
                         joueur = joueurs[joueur_actuel]
+
                     else:
                         joueur = None
-                    btn_retour_grille, btn_lancer_grille,  btn_chat, btn_souris, btn_vide = afficher_ecran(ecran, p, selection, joueur=joueur, phase=phase)
+                    
+            btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide, btn_valider, btn_suivant = afficher_ecran(ecran, p, selection, joueur=joueur, phase=phase)
 
     elif tev == "Touche":
+        if ecran == 'nb_joueurs':
+            touche_pressee = touche(ev)
 
-        if ecran == 'joueurs' and not choix_couleur:
+            if touche_pressee == "BackSpace":
+                saisie_nb_joueurs = saisie_nb_joueurs[:-1]
+
+            elif len(touche_pressee) == 1 and touche_pressee.isdigit():
+                if len(saisie_nb_joueurs) < 2:
+                    saisie_nb_joueurs += touche_pressee
+
+            elif touche_pressee == "Return":
+                if saisie_nb_joueurs.isdigit() and int(saisie_nb_joueurs) >= 2:
+                    nb_joueurs = int(saisie_nb_joueurs)
+                    p = Plateau(nb_couleurs, nb_couleurs)
+                    joueurs = []
+                    numero_joueur = 1
+                    nom = ""
+                    ecran = 'joueurs'
+
+                    afficher_ecran(ecran, numero=numero_joueur, total=nb_joueurs, couleurs_disponibles=[], nom=nom)
+
+            dessine_nb_joueurs(int(saisie_nb_joueurs) if saisie_nb_joueurs else 0)
+
+        elif ecran == 'joueurs':
             touche_pressee = touche(ev)
 
             if touche_pressee == "BackSpace":
@@ -407,64 +403,115 @@ while True:
 
             elif touche_pressee == "Return":
                 if nom.strip() != "":
-                    choix_couleur = True
+                    joueurs.append({'nom': nom})
+
+                    if numero_joueur < nb_joueurs:
+                        numero_joueur += 1
+                        nom = ""
+                    else:
+                        p.charger(nb_couleurs)
+                        joueur_actuel = 0
+                        scores = [0] * nb_joueurs
+                        phase = 'creation'
+                        ecran = 'grille'
+                        selection = None
+
+                        btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide, btn_valider, btn_suivant = afficher_ecran(ecran, p, selection, joueur=joueurs[joueur_actuel], phase=phase)
 
             elif len(nom) < 15 and len(touche_pressee) == 1:
                 nom += touche_pressee
 
-            afficher_ecran(ecran, numero=numero_joueur, total=n, couleurs_disponibles=couleurs_dispo, nom=nom)
+            if ecran == 'joueurs':
+                afficher_ecran(ecran, numero=numero_joueur, total=nb_joueurs, couleurs_disponibles=[], nom=nom)
 
 
-        elif ecran == 'grille' and selection is not None and phase == 'aspects':
+        elif ecran == 'grille' and selection is not None and phase == 'creation':
             colonne, ligne = selection
             lettre = touche(ev).lower()
 
-            couleur_joueur = joueurs[joueur_actuel]['couleur']
-            if p.couleur_de(colonne, ligne) != couleur_joueur:
-                print("cette case ne vous appartient pas.")
+            aspect_actuel = p.aspect_de(colonne, ligne)
 
-            else:
-                if lettre in ('c', 's') and p.aspect_de(colonne, ligne) != VIDE:
+            if lettre == 'c' or lettre == 's':
+                if p.couleur_de(colonne, ligne) is None:
+                    print("Cette case est grise.")
+                elif aspect_actuel != VIDE:
                     print("Cette case possède déjà un aspect.")
-                elif lettre == 'c':
-                    if aspects_places[joueur_actuel][CHAT]:
-                        print("Vous avez déjà placé votre chat")
+                else:
+                    if lettre == 'c':
+                        aspect = CHAT
                     else:
-                        resultat = p.placer_aspect(colonne, ligne, CHAT)
-                        if resultat is None:
-                            aspects_places[joueur_actuel][CHAT] = True
-                elif lettre == 's':
-                    if aspects_places[joueur_actuel][SOURIS]:
-                        print("Vous avez déjà placé votre souris")
-                    else:
-                        resultat = p.placer_aspect(colonne, ligne, SOURIS)
-                        if resultat is None:
-                            aspects_places[joueur_actuel][SOURIS] = True
-                
-                elif lettre == 'v':
-                    aspect_actuel = p.aspect_de(colonne, ligne)
+                        aspect = SOURIS
 
-                    if aspect_actuel != VIDE:
+                    resultat = p.placer_aspect(colonne, ligne, aspect)
 
-                        if aspect_actuel == CHAT:
-                            aspects_places[joueur_actuel][CHAT] = False
-                        elif aspect_actuel == SOURIS:
-                            aspects_places[joueur_actuel][SOURIS] = False
-                    
-                        p.placer_aspect(colonne, ligne, VIDE)
+                    if resultat is not None:
+                        print(resultat)
+
+            elif lettre == 'v':
+                if aspect_actuel != VIDE:
+                    p.placer_aspect(colonne, ligne, VIDE)
             
-            if aspects_places[joueur_actuel][CHAT] and aspects_places[joueur_actuel][SOURIS]:
-                joueur_actuel += 1
+            elif lettre == 'g':
+                p.retirer_couleur(colonne, ligne)
+            # replace une couleur dans l'editeur
+            elif lettre.isdigit() and 1 <= int(lettre) <= nb_couleurs:
+                couleurs = []
 
-            if joueur_actuel == n:
-                print("Les joueurs on tous placé leur chat et leur souris")
+                for rangee in GRILLES[nb_couleurs]:
+                    for couleur in rangee:
+                        if couleur not in couleurs:
+                            couleurs.append(couleur)
+
+                if p.couleur_de(colonne, ligne) is not None:
+                    print("Cette case n'est pas grise.")
+                else:
+                    couleur = couleurs[int(lettre) - 1]
+
+                    try:
+                        p.placer_couleur(colonne, ligne, couleur)
+                    except ValueError as erreur:
+                        print(erreur)
+
+            nb_chat = 0
+            nb_souris = 0
+
+            for l in range(p.ligne):
+                for c in range(p.colonne):
+                    aspect = p.aspect_de(c, l)
+
+                    if aspect == CHAT:
+                        nb_chat += 1
+                    elif aspect == SOURIS:
+                        nb_souris += 1
+
+            if nb_chat == nb_couleurs and nb_souris == nb_couleurs:
                 phase = 'terminee'
-                joueur = None
-                
-            else:
-                joueur = joueurs[joueur_actuel]
+                print("Le défi est prêt.")
+        
+        elif ecran == 'grille' and selection is not None and phase == 'jeu':
+            colonne, ligne = selection
 
-            btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide  = afficher_ecran(ecran, p, selection, joueur=joueur, phase=phase)
+            if p.plateau[ligne][colonne][2] is False:
+                touche_pressee = touche(ev)
+
+                types_jetons = {
+                    "1": "vert",
+                    "2": "gris",
+                    "3": "blanc"
+                }
+
+                if touche_pressee in types_jetons:
+                    position = (colonne, ligne)
+
+                    if position not in jetons:
+                        jetons[position] = []
+
+                    jeton = types_jetons[touche_pressee]
+
+                    if jeton not in jetons[position]:
+                        jetons[position].append(jeton)
+
+            btn_retour_grille, btn_lancer_grille, btn_chat, btn_souris, btn_vide, btn_valider, btn_suivant = afficher_ecran(ecran, p, selection, joueur=joueurs[joueur_actuel], phase=phase, vie= vies, scores=scores)
 
     mise_a_jour()
 ferme_fenetre()

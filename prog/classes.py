@@ -100,6 +100,14 @@ class Plateau:
         else:
             raise ValueError("Couleur invalide")
 
+# Permet de retirer un couleur en remeetant l'etat de la case par defaut
+    def retirer_couleur(self, colonne, ligne):
+        if not self.dans_grille(colonne, ligne):
+            raise IndexError("Case hors du plateau")
+        self.plateau[ligne][colonne][1] = None
+        self.plateau[ligne][colonne][2] = None
+        self.plateau[ligne][colonne][3] = VIDE
+
 # regarde si la case est retournée
     def changer_statut(self, colonne: int, ligne: int, statut: bool):
         if not self.dans_grille(colonne, ligne):
