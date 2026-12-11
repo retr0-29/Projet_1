@@ -147,6 +147,9 @@ class Plateau:
     def placer_aspect(self, colonne, ligne, aspect):
         if not self.dans_grille(colonne, ligne):
             raise IndexError("Case hors du plateau")
+
+        if self.couleur_de(colonne, ligne) is None:
+            raise ValueError("Cette case n'appartient à aucun joueur")
         
         if aspect == VIDE:
             self.changer_aspect(colonne, ligne, VIDE)
